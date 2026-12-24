@@ -45,13 +45,18 @@ find_system() {
     system="$(uname -s)"
     local processor
     processor="$(uname -m)"
+    # In a terminal that runs as an Intel program, a Mac with Apple Silicon says x86_64 too.
+    if [ "$system" = "Darwin" ] && [ "$(sysctl -n hw.optional.arm64 2> /dev/null)" = "1" ]; then
+        processor="arm64"
+    fi
     case "$system $processor" in
         "Linux x86_64") archive="fixit-linux-x86_64.tar.gz" ;;    # also WSL2
         "Darwin arm64") archive="fixit-macos-arm64.tar.gz" ;;     # Darwin means macOS
+        "Darwin x86_64") archive="fixit-macos-x86_64.tar.gz" ;;   # a Mac with an Intel processor
         *)
             [ "$system" != "Darwin" ] || system="macOS"    # the name people know
             stop "$system on $processor is not supported yet.
-Fixit works on Linux (x86_64) and on Macs with Apple Silicon (arm64)."
+Fixit works on Linux (x86_64) and on Macs (arm64 or x86_64)."
             ;;
     esac
 }

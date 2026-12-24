@@ -15,6 +15,7 @@
 install_script="$(dirname "$0")/install.sh"
 linux_archive="fixit-linux-x86_64.tar.gz"
 mac_archive="fixit-macos-arm64.tar.gz"
+intel_mac_archive="fixit-macos-x86_64.tar.gz"
 
 # The real programs that install.sh and our fake programs may use.
 real_tools=(bash sh env curl tar gzip awk mktemp mkdir rm cp mv chmod sha256sum touch sleep)
@@ -464,7 +465,28 @@ test_other_computers() {
     [ ! -e "$temp_dir/placeholder_ran" ] || problem "clang and lldb should not be run"
     report "Mac without Apple's tools"
 
-    check_unsupported Darwin x86_64 macOS
+    make_release intel_mac 1.0 "$intel_mac_archive"
+    new_home intel_mac
+    system="Darwin"
+    processor="x86_64"
+    install_from intel_mac
+    expect_exit_code 0
+    expect_version "fixit 1.0"
+    expect_output "$intel_mac_archive"
+    report "Mac with an Intel processor"
+
+    # Here uname says x86_64, but sysctl knows that it is Apple Silicon.
+    make_tools "$temp_dir/rosetta"
+    write_program "$temp_dir/rosetta/sysctl" '[ "$*" = "-n hw.optional.arm64" ] && echo 1'
+    new_home rosetta
+    system="Darwin"
+    processor="x86_64"
+    path="$temp_dir/rosetta"
+    install_from mac
+    expect_exit_code 0
+    expect_output "$mac_archive"
+    report "Apple Silicon in an Intel terminal"
+
     check_unsupported Linux aarch64 Linux
     check_unsupported FreeBSD amd64 FreeBSD
 }

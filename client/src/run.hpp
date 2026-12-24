@@ -24,7 +24,7 @@ struct RunResult {
 
 enum class Debugger { Gdb, Lldb };
 
-// LLDB on macOS, because GDB does not work on Apple Silicon. GDB everywhere else.
+// LLDB on macOS, because GDB does not work well there. GDB everywhere else.
 Debugger defaultDebugger();
 
 // Runs the program in the debugger with the crash collector, and reads the collector's report.

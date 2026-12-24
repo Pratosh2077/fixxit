@@ -22,9 +22,17 @@ concurrency:
 
 jobs:
   mac:
-    name: Mac
-    runs-on: macos-15
-    timeout-minutes: 15
+    name: Mac (${{ matrix.processor }})
+    strategy:
+      fail-fast: false # if one Mac fails, still show the result of the other
+      matrix:
+        include:
+          - runs-on: macos-15
+            processor: Apple Silicon
+          - runs-on: macos-15-intel
+            processor: Intel
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       # Without this, macOS asks for a password before LLDB may start a program.
