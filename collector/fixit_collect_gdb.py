@@ -329,7 +329,10 @@ def build_report(signal_name, exit_code):
     source_lines = None
     if signal_name in CRASH_SIGNALS:
         frames, truncated, source_lines, null_pointers = collect_frames()
-        if truncated:
+        if not frames:
+            warnings.append("No frames are listed: the call stack could not be read, or it has "
+                            "none of the user's code.")
+        elif truncated:
             warnings.append("Stack trace truncated: only the %d frames closest to the crash "
                             "are listed." % len(frames))
         for frame in frames:

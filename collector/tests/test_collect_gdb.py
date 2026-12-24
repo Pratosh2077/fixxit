@@ -19,6 +19,10 @@ PROGRAMS = REPO / "tests" / "programs"
 # The same compilers as in client/src/compile.cpp.
 C_COMPILER, CPP_COMPILER = ("clang", "clang++") if sys.platform == "darwin" else ("gcc", "g++")
 
+# The warning when there is nothing to show. It is the same in the LLDB collector.
+NO_FRAMES = ("No frames are listed: the call stack could not be read, or it has none of the "
+             "user's code.")
+
 
 def read_info(path):
     """Reads the "key: value" lines of an _info.txt file."""
@@ -431,6 +435,21 @@ class CollectorTest(unittest.TestCase):
             report, _ = collect(Path(folder) / "small", folder)
         self.assertEqual(report["signal"], "SIGSEGV")
         self.assertEqual((report["crash_frame"], report["frames"]), (None, []))
+        self.assertEqual(report["warnings"], [NO_FRAMES])
+
+    def test_no_user_code_within_the_step_limit(self):
+        # Looking stops after MAX_STEPS frames, before it reaches a frame with a name. The
+        # report must not say "only the 0 frames closest to the crash".
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "small.c"
+            source.write_text("int f(int n) { return n ? f(n - 1) + 1 : *(volatile int *)0; }\n"
+                              "int main(void) { return f(200); }\n")
+            build(source, Path(folder) / "small")
+            subprocess.run(["strip", str(Path(folder) / "small")], check=True)
+            report, _ = collect(Path(folder) / "small", folder)
+        self.assertEqual(report["signal"], "SIGSEGV")
+        self.assertEqual(report["frames"], [])
+        self.assertEqual(report["warnings"], [NO_FRAMES])
 
     def test_source_file_is_gone(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -452,6 +471,7 @@ class CollectorTest(unittest.TestCase):
         self.assertEqual((report["signal"], report["raw_signal"]), ("SIGALRM", 14))
         self.assertIsNone(report["crash_frame"])
         self.assertEqual(report["frames"], [])
+        self.assertEqual(report["warnings"], [])  # it did not crash, so no frames is normal
 
     def test_program_does_not_see_report_path(self):
         report, _ = collect_code('#include <stdlib.h>\n'
