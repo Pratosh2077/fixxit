@@ -40,5 +40,8 @@ jobs:
         run: sudo DevToolsSecurity -enable
       - name: Build
         run: cmake -S client -B build && cmake --build build --parallel
-      - name: Test
+      - name: Test the client
         run: ctest --test-dir build --output-on-failure
+      - name: Test the crash collector
+        if: success() || failure() # also when a client test failed, to see everything at once
+        run: python3 collector/tests/test_collect_lldb.py

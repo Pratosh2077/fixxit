@@ -196,16 +196,19 @@ def line_number(frame):
     """Returns the line that the frame is on.
 
     clang gives line 0 to code that it added by itself, such as the check for a destroyed
-    call stack. Then this is the last real line before that code.
+    call stack. Then this is the last real line before that code. Lines from another file do
+    not count: C++ headers can be compiled into the middle of the user's function.
     """
     line = frame.GetLineEntry().GetLine()
     if line != 0:
         return line
+    file = frame.GetLineEntry().GetFileSpec()
     here = frame.GetPCAddress().GetFileAddress()
     nearest = frame.GetFunction().GetStartAddress().GetFileAddress()
     for entry in frame.GetCompileUnit():
         address = entry.GetStartAddress().GetFileAddress()
-        if entry.GetLine() != 0 and nearest <= address <= here:
+        if (entry.GetLine() != 0 and entry.GetFileSpec() == file
+                and nearest <= address <= here):
             nearest = address
             line = entry.GetLine()
     return line
