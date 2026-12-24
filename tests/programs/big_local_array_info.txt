@@ -1,0 +1,8 @@
+name: big_local_array
+language: c
+category: crash
+expected_signal: SIGSEGV
+crash_line: 4
+input: none
+description: The function average_of_squares declares a local array int values[10000000] on line 5. That is 10,000,000 ints of 4 bytes each, about 40 MB, much more than the default 8 MB stack (ulimit -s is 8192 KB). A local array lives on the stack, so the program crashes right away when the function starts to use its stack, before the loop on line 8 writes anything. GCC on Ubuntu adds stack clash protection by default: code at the start of the function touches the new stack space one 4 KB page at a time, and when it goes past the 8 MB limit the kernel sends SIGSEGV (exit code 139). In GDB there are only 2 frames, not thousands like a runaway recursion: frame #0 is average_of_squares, stopped at line 4 (the opening brace, which is the function's setup code), and frame #1 is main at line 20, the call. GDB shows n as "Cannot access memory" because the stack pointer is already far outside the valid stack. The result is the same in every run with address randomization on and off (20 of 20 normal runs and 3 of 3 GDB runs in each mode, measured with GCC 15.2 and GDB 17.1; not tested on GCC 13). The program prints "Starting report" (flushed, so it also shows when piped) and nothing else. GCC gives no warning.
+fix: Make the array static: change line 5 to "static int values[10000000];" so it is stored with the global data instead of on the stack (or allocate it with malloc and free it after use). The corrected program prints "Starting report" and "Average: 332833" and exits with code 0.

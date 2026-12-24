@@ -1,0 +1,8 @@
+name: array_oob
+language: c
+category: crash
+expected_signal: SIGSEGV
+crash_line: 10
+input: none
+description: The array numbers has only 10 elements, but the program writes to numbers[index] with index = 25000000. C does not check array bounds, so this writes to an address about 100 MB past the end of the array, where no memory is mapped. The operating system stops the program with a segmentation fault (SIGSEGV) and it crashes with exit code 139.
+fix: Check the index before writing (if (index < 0 || index >= SIZE) { print a message; return 0; }) so the write only runs when index is inside the array. The corrected program then exits with code 0.

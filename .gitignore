@@ -1,0 +1,12 @@
+# Build output
+build/
+
+# Secrets (never commit these)
+.env
+.dev.vars
+
+# Server dependencies
+node_modules/
+
+# macOS folder settings
+.DS_Store

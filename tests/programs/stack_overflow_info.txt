@@ -1,0 +1,8 @@
+name: stack_overflow
+language: c
+category: crash
+expected_signal: SIGSEGV
+crash_line: 7 or 3
+input: none
+description: The program adds up every other number starting at 9, going down by 2 each time, with sum_every_other, a function that calls itself. Its stopping check on line 4 is n == 0, but because the start is odd, n goes 9, 7, 5, 3, 1, -1, -3, ... and is never exactly 0, so the function never stops calling itself. Each call uses 32 bytes of stack, so after about 262,000 calls (n near -523,900) the 8 MB default stack is full and the next write lands in the guard page below it. The kernel sends SIGSEGV (exit code 139), every run, with or without address randomization. In GDB every frame is the program's own code: frame #0 is sum_every_other, and main at line 13 is the last frame, about 262,000 frames down, so use "bt 5" and "bt -5" instead of a full bt. Under GDB on GCC 15 (this machine) frame #0 stops at line 7, the call to itself. Under GDB on GCC 13 (Ubuntu 24.04, the team's reference setup and CI) it stops at line 3 every time, in the setup code for the next recursive call; this was reported by the reviewer, and we cannot test GCC 13 here. Without GDB and with address randomization on, the stack start moves by 16 bytes between runs, so the fault is at line 3 or line 7. GCC gives no warning. stdout is buffered when it is not a terminal, so "Calculating total..." only shows when run in a terminal; when output is piped, nothing is printed.
+fix: Change the check on line 4 from n == 0 to n <= 0, so the function also stops once n goes below 0 (at -1 here). The corrected program prints "Calculating total..." and "Total: 25" (9 + 7 + 5 + 3 + 1) and exits with code 0.

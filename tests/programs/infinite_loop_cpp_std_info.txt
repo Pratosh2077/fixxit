@@ -1,0 +1,8 @@
+name: infinite_loop_cpp_std
+language: cpp
+category: hang
+expected_signal: none
+crash_line: 6
+input: none
+description: The program adds up numbers in the for loop on line 6 and then should print the total. It does not crash and gets no signal: it keeps running until it is stopped, so Fixit has to stop it with --timeout (outside Fixit, timeout 3 ./infinite_loop_cpp_std_buggy stops it with exit code 124). The counter i is an unsigned int that starts at 1 and goes up by 2, so it is always odd (1, 3, 5, 7, 9, 11, ...) and is never equal to 10, so the condition i != 10 on line 6 is always true. Because i and total are unsigned, they wrap around to 0 after 4294967295 instead of causing undefined behavior, and i stays odd, so the program just keeps going. It prints "Adding numbers" (the std::endl on line 5 flushes std::cout, so this shows even when output is piped or saved to a file) and nothing after that; "Total:" is never printed. The whole loop, including its body total += i, is on line 6, so when the program is interrupted it is always on line 6. In GDB, sending SIGINT to the program and then "bt 5" shows only frame #0 main at line 6, with or without address randomization. G++ with -std=c++17 -Wall -Wextra gives no warnings.
+fix: Change the loop condition on line 6 from i != 10 to i < 10, so the loop ends after i = 9. The corrected program adds 1 + 3 + 5 + 7 + 9, prints "Adding numbers" and "Total: 25", and exits with code 0.

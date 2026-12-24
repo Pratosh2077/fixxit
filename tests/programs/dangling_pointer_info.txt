@@ -1,0 +1,8 @@
+name: dangling_pointer
+language: c
+category: crash
+expected_signal: SIGSEGV
+crash_line: 45
+input: none
+description: The program checks the median of 8 sensor readings against the sensor's limits. setup_sensor on line 21 saves the address of its own variable cfg into s->config, but cfg only exists while setup_sensor is running. Once it returns, s.config in main still points at the old cfg memory, which is a real stack address, not NULL. main then calls median, whose sorted[8] array uses that same stack memory, so sorting the readings overwrites the old cfg. Its limits field now holds the sorted numbers 221 and 224 (0x000000e0000000dd) instead of the address of room_limits. Line 44 copies that value into lim without a fault, because the old stack memory can still be read. Line 45 then reads lim->low, and 0xe0000000dd is not mapped memory, so the kernel sends SIGSEGV (exit code 139). This happens every run, with or without address randomization: the stack addresses change, but the numbers written there are always the same. In GDB the crash frame is main at line 45, the only frame, so "bt 5" shows everything. "p *s.config" shows name = 0xdc000000db (cannot be read) and limits = 0xe0000000dd. GCC with -Wall warns on line 21: "storing the address of local variable 'cfg' in '*s.config' [-Wdangling-pointer=]". stdout is buffered when it is not a terminal, so "Checking sensor..." only shows when run in a terminal; when output is piped, nothing is printed.
+fix: Make cfg on line 20 static (static struct config cfg = ...), so it is created once and stays alive for the whole program, and the pointer saved in s->config stays valid after setup_sensor returns. The corrected program prints "Checking sensor..." and "Room: 219 (ok)" and exits with code 0.

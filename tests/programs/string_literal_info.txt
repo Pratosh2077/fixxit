@@ -1,0 +1,8 @@
+name: string_literal
+language: c
+category: crash
+expected_signal: SIGSEGV
+crash_line: 6
+input: none
+description: The program capitalizes three words. The first two words are char arrays, so their titles Report and Budget are printed correctly. The third word is a char pointer that points to the string literal "summary", and string literals live in read-only memory. When capitalize writes the capital letter on line 6 (word[0] = toupper(word[0]);), the program crashes with SIGSEGV after the first two titles are printed. Frame #0 is capitalize at line 6, called from main at line 22.
+fix: In main, make the third word a char array like the other two: change char *third = "summary"; to char third[] = "summary"; so the text is copied into writable memory.

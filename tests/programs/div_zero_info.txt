@@ -1,0 +1,8 @@
+name: div_zero
+language: c
+category: crash
+expected_signal: SIGFPE
+crash_line: 6
+input: none
+description: The variable divisor is 0, and the program then computes 10 / divisor. Integer division by zero is not allowed, so the CPU raises a floating point exception (SIGFPE) and the program crashes with exit code 136.
+fix: Check the divisor before dividing (if (divisor == 0) { print a message; return 0; }) so the division only runs when divisor is not 0.

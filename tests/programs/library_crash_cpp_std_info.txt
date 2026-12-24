@@ -1,0 +1,8 @@
+name: library_crash_cpp_std
+language: cpp
+category: crash
+expected_signal: SIGSEGV
+crash_line: 16
+input: none
+description: The program saves three names into a table of 3 slots. Ids 1 and 2 are saved and printed correctly, then the program crashes with SIGSEGV while saving id 3. The crash happens inside the library function strcpy, so frame #0 of the backtrace is in libc (__strcpy_avx2 on the test machine; the exact name depends on the CPU, e.g. __strcpy_evex or __strcpy_sse2_unaligned). The first frame in our own code is the std::strcpy line in save_name (line 16), called from main. find_slot returns NULL for id 3, and strcpy writes to that NULL pointer.
+fix: In find_slot, change the comparison id < 3 to id <= 3 so that id 3 gets a pointer to the last slot instead of NULL.

@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fixit-server",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+
+  // Rate limits per IP address (see src/ratelimit.ts).
+  "vars": {
+    "RATE_LIMIT_PER_MINUTE": 10,
+    "RATE_LIMIT_PER_DAY": 100,
+    "GROQ_ANSWERS_PER_DAY": 45
+  },
+
+  // One RateLimiter Durable Object per IP keeps that IP's counters.
+  "durable_objects": {
+    "bindings": [{ "name": "RATE_LIMITER", "class_name": "RateLimiter" }]
+  },
+
+  // Tells Cloudflare that RateLimiter is new and stores its data in SQLite
+  // (SQLite Durable Objects work on the free plan). Never edit or remove a
+  // migration once it is deployed: add a new one with a new tag instead.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RateLimiter"] }]
+}

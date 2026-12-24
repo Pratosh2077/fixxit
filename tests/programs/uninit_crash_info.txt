@@ -1,0 +1,8 @@
+name: uninit_crash
+language: c
+category: crash
+expected_signal: SIGSEGV
+crash_line: 56
+input: none
+description: The local variable count on line 45 in show_total is never initialized. The option string "round=2" has no extra= entry, so read_option never writes to count, and count keeps leftover stack contents from the earlier show_marks call (the low 32 bits of a pointer to a subject name). The loop on line 55 uses count as its bound and reads extra[i] far past the end of the 4-element array until it reaches unmapped memory on line 56. With address randomization off (the gdb default) the leftover value is always a large positive number and the program crashes every time (100 of 100 runs). With address randomization on the value changes from run to run and the program crashed in about 5 of 10 runs (55 of 100 measured), right after printing "Best: Chemistry, lowest: Math". When the leftover value happens to be negative the loop is skipped and the program prints the full report ending with "Round 2 total: 254" and exits 0.
+fix: Initialize the variable where it is declared: change line 45 to "int count = 0;" so the loop is skipped when no extra= option is given.

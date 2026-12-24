@@ -1,0 +1,124 @@
+# Makes a release for Linux and macOS.
+#
+# How to release version 1.0.0:
+#   1. Change VERSION in client/CMakeLists.txt to 1.0.0 and merge that.
+#   2. On main, after "git pull":  git tag v1.0.0  and then  git push origin v1.0.0
+#   3. This workflow builds everything and makes a DRAFT release.
+#   4. Look at the draft on GitHub and click "Publish release". Only then can
+#      scripts/install.sh download it. The repo must be public for that too.
+#
+# A PR that changes this file or install.sh does the same as a test, without a release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "scripts/install.sh"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.archive }}
+    strategy:
+      matrix:
+        include:
+          # A program built on a newer Ubuntu does not start on 24.04, so we build it there.
+          - runs-on: ubuntu-24.04
+            archive: fixit-linux-x86_64.tar.gz
+          - runs-on: macos-15
+            archive: fixit-macos-arm64.tar.gz
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get the tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y gdb libssl-dev
+      - name: Allow debugging (Mac)
+        if: runner.os == 'macOS'
+        run: sudo DevToolsSecurity -enable
+
+      - name: Build
+        run: |
+          cmake -S client -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+
+      # The tag v1.0.0 needs VERSION 1.0.0 in client/CMakeLists.txt.
+      - name: Compare the version with the tag
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(build/fixit --version)"
+          if [ "$version" != "fixit ${GITHUB_REF_NAME#v}" ]; then
+            echo "The tag is $GITHUB_REF_NAME, but the program says: $version"
+            exit 1
+          fi
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Pack
+        run: |
+          mkdir pack release
+          cp build/fixit LICENSE pack/
+          # These libraries are inside fixit, so their licenses must be in the download too.
+          libraries="cpr-src/LICENSE reproc-src/LICENSE json-src/LICENSE.MIT"
+          # On a Mac, fixit uses the curl of macOS. On Linux, curl is inside fixit.
+          if [ "$RUNNER_OS" = "Linux" ]; then libraries="$libraries curl-src/COPYING"; fi
+          for file in $libraries; do
+            printf '===== %s =====\n\n' "${file%-src/*}"
+            cat "build/_deps/$file"
+            printf '\n\n'
+          done > pack/THIRD_PARTY_LICENSES.txt
+          tar -czf "release/$ARCHIVE" -C pack fixit LICENSE THIRD_PARTY_LICENSES.txt
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+
+      # Install our new archive like a user would, but into an empty home folder.
+      # /bin/bash is the old bash 3.2 on a Mac, which install.sh must support.
+      - name: Try install.sh
+        run: |
+          (cd release && shasum -a 256 *.tar.gz > checksums.txt)
+          export HOME="$RUNNER_TEMP/home"
+          export FIXIT_DOWNLOAD_URL="file://$PWD/release"
+          mkdir "$HOME"
+          /bin/bash scripts/install.sh
+          "$HOME/.local/bin/fixit" --version
+          /bin/bash scripts/install.sh --uninstall
+          test ! -e "$HOME/.local/bin/fixit"
+          rm release/checksums.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.archive }}
+          path: release/${{ matrix.archive }}
+          if-no-files-found: error
+
+  release:
+    name: Draft release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # to make the release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+      - name: Make the draft release
+        run: |
+          cd release
+          sha256sum fixit-linux-x86_64.tar.gz fixit-macos-arm64.tar.gz > checksums.txt
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes \
+            --title "Fixit $GITHUB_REF_NAME" \
+            fixit-linux-x86_64.tar.gz fixit-macos-arm64.tar.gz checksums.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

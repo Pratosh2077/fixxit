@@ -1,0 +1,8 @@
+name: null_deref
+language: c
+category: crash
+expected_signal: SIGSEGV
+crash_line: 7
+input: none
+description: Pointer p is set to NULL and then written through (*p = 42), so the program writes to address 0 and crashes with a segmentation fault.
+fix: Point p at a real int variable (int value = 0; int *p = &value;) before writing through it.

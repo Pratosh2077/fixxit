@@ -1,0 +1,8 @@
+name: file_open
+language: c
+category: crash
+expected_signal: SIGSEGV
+crash_line: 11
+input: none
+description: The program tries to add up the integers in quarterly_scores.dat, but that file does not exist (never create it, or the test stops working). fopen returns NULL, the result is not checked, and the program crashes with SIGSEGV at the first fscanf call, after printing only Loading scores. The crash happens inside libc, so the top frames of the backtrace are in libc: on the test machine frame #0 is __vfscanf_internal and frame #1 is __isoc23_fscanf (the exact names depend on the CPU and glibc version). The collector has to skip these libc frames to find the user's frame. The first frame in our own code is the fscanf line in main (line 11).
+fix: Right after the fopen line in main, add if (fp == NULL) return 1; so the program exits with code 1 instead of passing a NULL file pointer to fscanf.

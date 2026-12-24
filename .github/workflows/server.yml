@@ -1,0 +1,39 @@
+# Type-checks the server and runs its tests on every PR, and again after each merge to main.
+name: Server
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# This job only needs to read the code.
+permissions:
+  contents: read
+
+# A new push to a PR stops the older, outdated run.
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Every "run" step below starts inside server/.
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        run: npm test

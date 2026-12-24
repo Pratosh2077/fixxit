@@ -1,0 +1,8 @@
+name: stdin_scan
+language: c
+category: crash
+expected_signal: SIGSEGV
+crash_line: 9
+input: 4
+description: The program reads a quantity from stdin and prints it and a total (quantity * 25). Feed it the number plus a newline from a file: printf '4\n' > input.txt, then ./stdin_scan_buggy < input.txt (in GDB: run < input.txt). scanf stores the number it reads at the address it is given, but line 9 passes quantity itself (value 0) instead of its address, so scanf writes to address 0. The program prints only "Enter quantity: " and then gets SIGSEGV (exit code 139). This happens every run, with or without address randomization. The crash happens inside libc, not in our own code: in GDB, "bt 15" shows #0 __vfscanf_internal (vfscanf-internal.c:1998) and #1 __isoc23_scanf (isoc23_scanf.c:30) in libc, then #2 main at line 9, the first frame in this file. The libc function names and line numbers can differ with the CPU and glibc version. GDB shows file names and line numbers for the libc frames too, so having a file and line does not mean a frame is user code: the collector has to skip the libc frames and pick the first frame in the user's own source file. The crash only happens when the input contains a number: with empty input or "abc", scanf stores nothing, and the program prints "Quantity: 0" and "Total: 0" and exits with code 0. GCC on the test machine (Ubuntu, GCC 15.2) gives one -Wformat warning on line 9, even without -Wall -Wextra.
+fix: On line 9, pass the address of quantity to scanf (scanf("%d", &quantity)), so the number is stored in quantity. The corrected program with the same input prints "Enter quantity: Quantity: 4" and "Total: 100" and exits with code 0.

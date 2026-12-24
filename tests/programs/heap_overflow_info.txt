@@ -1,0 +1,8 @@
+name: heap_overflow
+language: c
+category: crash
+expected_signal: SIGABRT
+crash_line: 12
+input: none
+description: The program gets an 8-byte buffer with malloc(SIZE), but the loop on lines 9-11 writes 64 bytes into it (i < 64). The extra bytes overwrite the bookkeeping data that malloc keeps right after the buffer (the size of the free "top" memory area). Nothing goes wrong during the bad write itself; the problem is found on line 12, when the next malloc(100) checks that data, sees it is corrupted, prints "malloc(): corrupted top size" and calls abort(). The program stops with SIGABRT and exit code 134.
+fix: Make the loop stop at the end of the buffer (for (int i = 0; i < SIZE; i++)) so it only writes the 8 bytes that were allocated, and free() both buffers at the end. The corrected program then exits with code 0.

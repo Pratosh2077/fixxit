@@ -1,0 +1,8 @@
+name: use_after_free
+language: c
+category: crash
+expected_signal: SIGSEGV
+crash_line: 15
+input: none
+description: The program gets memory for a struct student with malloc, fills in name and marks, and then calls free(s) on line 14. On line 15 it still reads s->name[0], so it uses memory it has already given back. When glibc frees a small block, it reuses the block's first 8 bytes to remember the next free block (stored in a scrambled, "safe-linking" form). That is exactly where the name pointer was. Because no other block of that size is free, the stored value is just the block's address shifted right by 12 bits (for example 0x55555555a), which is not a valid address. Reading a character from it fails on line 15 with SIGSEGV (exit code 139), every run, with or without address randomization. GCC also warns: "pointer 's' used after 'free' [-Wuse-after-free]".
+fix: Move free(s) to after the last use of s (after the printf), so name and marks are read while the memory still belongs to the program. The corrected program prints "first letter = A, marks = 90" and exits with code 0.

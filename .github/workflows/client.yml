@@ -1,0 +1,41 @@
+# Tests the client and the crash collector on every PR, and again after each merge to main.
+name: Client
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# These jobs only need to read the code.
+permissions:
+  contents: read
+
+# A new push to a PR stops the older, outdated run.
+concurrency:
+  group: client-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install GDB, LLDB and OpenSSL
+        run: sudo apt-get update && sudo apt-get install -y gdb lldb libssl-dev
+      - name: Build
+        run: cmake -S client -B build && cmake --build build --parallel
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  collector:
+    name: Collector
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install GDB
+        run: sudo apt-get update && sudo apt-get install -y gdb
+      - name: Test
+        run: python3 collector/tests/test_collect_gdb.py

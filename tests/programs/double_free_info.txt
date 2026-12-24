@@ -1,0 +1,8 @@
+name: double_free
+language: c
+category: crash
+expected_signal: SIGABRT
+crash_line: 20
+input: none
+description: The program gets memory for a struct order with malloc and fills in id and quantity. On line 19 it calls finish_order(o), which prints the order and then calls free(o) on line 11, giving the memory back. Back in main, line 20 calls free(o) again on the same pointer as a cleanup step. glibc keeps recently returned small blocks in a per-thread cache (the "tcache") and writes a secret key into each block it puts there. On the second free it finds that key already in the block, so it knows this block was already given back. It prints "free(): double free detected in tcache 2" to stderr and calls abort(), which raises SIGABRT (exit code 134), every run, with or without address randomization. In GDB the crash is inside glibc (pthread_kill, raise, abort, malloc_printerr, tcache_double_free_verify); the first frame in the program's own code is main at line 20. GCC gives no warning, because the first free is inside a different function.
+fix: Delete the free(o) on line 20 in main, because finish_order already returns the memory, so each malloc is matched by exactly one free. The corrected program prints "Processing order...", "order 7: 3 items" and "Done." and exits with code 0.

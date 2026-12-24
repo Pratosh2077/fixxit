@@ -1,0 +1,6 @@
+// CMake makes collector_script.cpp from this file. Edit the scripts in collector/ instead.
+#include "collector_script.hpp"
+
+const char *const GDB_COLLECTOR = R"FIXIT(@GDB_COLLECTOR_TEXT@)FIXIT";
+
+const char *const LLDB_COLLECTOR = R"FIXIT(@LLDB_COLLECTOR_TEXT@)FIXIT";

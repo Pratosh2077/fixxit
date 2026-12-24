@@ -1,0 +1,11 @@
+# Installed packages (recreate with: npm install)
+node_modules/
+
+# Wrangler's local temporary files
+.wrangler/
+
+# Secrets: never commit these
+.dev.vars
+.dev.vars.*
+.env
+.env.*

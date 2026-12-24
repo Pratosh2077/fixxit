@@ -1,0 +1,36 @@
+# Tests the client on a Mac, because LLDB and clang behave differently there.
+# It only runs when the client, the collector or the test programs change.
+name: Mac
+
+on:
+  pull_request:
+    paths:
+      - "client/**"
+      - "collector/**"
+      - "tests/programs/**"
+      - ".github/workflows/mac.yml"
+  workflow_dispatch: # a button to start it by hand
+
+# This job only needs to read the code.
+permissions:
+  contents: read
+
+# A new push to a PR stops the older, outdated run.
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: Mac
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # Without this, macOS asks for a password before LLDB may start a program.
+      - name: Allow debugging
+        run: sudo DevToolsSecurity -enable
+      - name: Build
+        run: cmake -S client -B build && cmake --build build --parallel
+      - name: Test
+        run: ctest --test-dir build --output-on-failure

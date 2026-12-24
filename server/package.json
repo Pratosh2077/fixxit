@@ -1,0 +1,17 @@
+{
+  "name": "fixit-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "hono": "^5.0.4"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "wrangler": "^4.176.1"
+  }
+}

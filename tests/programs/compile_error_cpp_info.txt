@@ -1,0 +1,8 @@
+name: compile_error_cpp
+language: cpp
+category: compile_error
+expected_signal: none
+crash_line: 16
+input: none
+description: This program does not compile. On line 16 the cout statement uses the misspelled name totl, which was never declared (the variable is named total). The compiler stops with an error, so no executable is produced and nothing runs.
+fix: On line 16, change totl to total in the cout statement. The program then prints "Adding numbers" and "Total: 346".

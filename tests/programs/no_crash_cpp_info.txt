@@ -1,0 +1,8 @@
+name: no_crash_cpp
+language: cpp
+category: no_crash
+expected_signal: none
+crash_line: none
+input: none
+description: The program stores four scores (85, 90, 78, 93) in a vector<int>, adds them up in the for loop on line 11 (total = 346), and prints their average on line 12. It does not crash and gets no signal: it exits normally with exit code 0, so Fixit should report {"signal": null, "exit_code": 0}. The faulty calculation is total / count on line 12: total and count are both int, so this is integer division and the .5 is dropped. The program prints "Checking scores" and then "Average: 86", but the real average is 346 / 4 = 86.5, so it should print "Average: 86.5". Every run gives the same output, normally and in GDB, with or without address randomization; in GDB, run ends with "exited normally". G++ with -std=c++17 -Wall -Wextra gives no warnings.
+fix: On line 12, divide as floating point: change total / count to static_cast<double>(total) / count. cout prints 86.5 by default, so nothing else needs to change. The corrected program prints "Checking scores" and "Average: 86.5" and exits with code 0.
