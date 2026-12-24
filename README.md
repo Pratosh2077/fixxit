@@ -95,6 +95,9 @@ You need one of these:
   xcode-select --install
   ```
 
+  Support for Intel processors is new. If something does not work there, please
+  [tell us](https://github.com/Pratosh2077/fixxit/issues).
+
 - **Windows with WSL2.** WSL2 runs Ubuntu inside Windows. Open PowerShell as administrator, run
   this command, and restart your computer if it asks you to:
 

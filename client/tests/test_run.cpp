@@ -219,6 +219,19 @@ static const std::string MAY_GIVE_SIGTRAP = "double_free"; // on newer versions 
 static const std::string MAY_NOT_CRASH, MAY_GIVE_SIGBUS, ONE_LINE_EARLIER, MAY_GIVE_SIGTRAP;
 #endif
 
+// On a Mac with an Intel processor, these can also crash on another line.
+#if defined(__APPLE__) && defined(__x86_64__)
+static const std::map<std::string, std::string> ALSO_ON_LINE = {
+    // The stack is full before the function has started, so LLDB only finds the line that calls it.
+    {"big_local_array_cpp", "21"},
+    {"big_local_array_cpp_std", "19"},
+    // Other parts of the old memory are used again, so it crashes when it prints the name.
+    {"dangling_pointer", "48"},
+};
+#else
+static const std::map<std::string, std::string> ALSO_ON_LINE;
+#endif
+
 // expected is a list such as "7" or "7 or 3".
 static bool isOneOf(const std::string &value, const std::string &expected) {
     return (" " + expected + " ").find(" " + value + " ") != std::string::npos;
@@ -248,10 +261,14 @@ static std::string tryProgram(const fs::path &info_path) {
         if (isOneOf(name, MAY_GIVE_SIGTRAP)) {
             signals += " or SIGTRAP";
         }
+        std::string lines = info["crash_line"];
+        if (ALSO_ON_LINE.count(name)) {
+            lines += " or " + ALSO_ON_LINE.at(name);
+        }
         int line = isOneOf(name, ONE_LINE_EARLIER) ? run.crash.line + 1 : run.crash.line;
         right = run.status == RunStatus::Crashed && isOneOf(run.crash.signal, signals) &&
                 run.crash.file == source.filename().string() &&
-                isOneOf(std::to_string(line), info["crash_line"]);
+                isOneOf(std::to_string(line), lines);
         if (isOneOf(name, MAY_NOT_CRASH) && run.status == RunStatus::Exited) {
             right = true;
         }
