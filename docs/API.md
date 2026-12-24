@@ -177,7 +177,7 @@ words, because the text may change. The list is `[]` if there is nothing to say.
 | `More pointers are NULL. Only the first 10 are listed.` | There were more than 10 |
 | `Stack trace truncated: ...` | Some frames were left out, see "The call stack" |
 | `At most 30 variables are listed for main().` | Some variables were left out |
-| `No frames are listed: ...` | `frames` is empty after a crash. Only on macOS for now |
+| `No frames are listed: ...` | `frames` is empty after a crash: the call stack could not be read, or it has none of the user's code |
 
 **Warnings are facts, not a diagnosis.** A NULL pointer is often fine, for example at the end of a
 linked list. The warning does not say that the pointer caused the crash.
