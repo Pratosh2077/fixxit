@@ -5,7 +5,11 @@ debugger and finds the line where it crashed. Then an AI explains the crash and 
 
 Fixit works on Linux and macOS. It is for people aged 18 or older.
 
-Here is a small program with a bug, `null_deref_buggy.c`:
+Here Fixit finds and fixes a crash in a linked list:
+
+![Fixit in a terminal: it shows the crash in list.c, explains it, changes one line, and the fixed program runs](docs/fixit_demo.png)
+
+Here is another small program with a bug, `null_deref_buggy.c`:
 
 ```c
 #include <stdio.h>
