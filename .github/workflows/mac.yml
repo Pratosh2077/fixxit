@@ -22,9 +22,17 @@ concurrency:
 
 jobs:
   mac:
-    name: Mac
-    runs-on: macos-15
-    timeout-minutes: 15
+    name: Mac (${{ matrix.processor }})
+    strategy:
+      fail-fast: false # if one Mac fails, still show the result of the other
+      matrix:
+        include:
+          - runs-on: macos-15
+            processor: Apple Silicon
+          - runs-on: macos-15-intel
+            processor: Intel
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       # Without this, macOS asks for a password before LLDB may start a program.
@@ -32,5 +40,8 @@ jobs:
         run: sudo DevToolsSecurity -enable
       - name: Build
         run: cmake -S client -B build && cmake --build build --parallel
-      - name: Test
+      - name: Test the client
         run: ctest --test-dir build --output-on-failure
+      - name: Test the crash collector
+        if: success() || failure() # also when a client test failed, to see everything at once
+        run: python3 collector/tests/test_collect_lldb.py

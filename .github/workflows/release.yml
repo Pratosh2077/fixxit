@@ -1,8 +1,8 @@
 # Makes a release for Linux and macOS.
 #
-# How to release version 1.0.0:
-#   1. Change VERSION in client/CMakeLists.txt to 1.0.0 and merge that.
-#   2. On main, after "git pull":  git tag v1.0.0  and then  git push origin v1.0.0
+# How to release version 1.1.0:
+#   1. Change VERSION in client/CMakeLists.txt to 1.1.0 and merge that.
+#   2. On main, after "git pull":  git tag v1.1.0  and then  git push origin v1.1.0
 #   3. This workflow builds everything and makes a DRAFT release.
 #   4. Look at the draft on GitHub and click "Publish release". Only then can
 #      scripts/install.sh download it. The repo must be public for that too.
@@ -32,8 +32,11 @@ jobs:
             archive: fixit-linux-x86_64.tar.gz
           - runs-on: macos-15
             archive: fixit-macos-arm64.tar.gz
+          # GitHub's last Mac with an Intel processor. It goes away in 2027.
+          - runs-on: macos-15-intel
+            archive: fixit-macos-x86_64.tar.gz
     runs-on: ${{ matrix.runs-on }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -48,8 +51,10 @@ jobs:
         run: |
           cmake -S client -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build --parallel
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "13.0" # so that it also starts on an older macOS
 
-      # The tag v1.0.0 needs VERSION 1.0.0 in client/CMakeLists.txt.
+      # The tag v1.1.0 needs VERSION 1.1.0 in client/CMakeLists.txt.
       - name: Compare the version with the tag
         if: github.ref_type == 'tag'
         run: |
@@ -115,10 +120,11 @@ jobs:
       - name: Make the draft release
         run: |
           cd release
-          sha256sum fixit-linux-x86_64.tar.gz fixit-macos-arm64.tar.gz > checksums.txt
+          sha256sum fixit-*.tar.gz > checksums.txt
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes \
             --title "Fixit $GITHUB_REF_NAME" \
-            fixit-linux-x86_64.tar.gz fixit-macos-arm64.tar.gz checksums.txt
+            fixit-linux-x86_64.tar.gz fixit-macos-arm64.tar.gz fixit-macos-x86_64.tar.gz \
+            checksums.txt
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

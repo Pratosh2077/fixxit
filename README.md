@@ -3,7 +3,7 @@
 Fixit helps you when your C or C++ program crashes. It compiles your program, runs it in a
 debugger and finds the line where it crashed. Then an AI explains the crash and suggests a fix.
 
-Fixit works on Linux and macOS. It is for people aged 18 or older.
+Fixit works on Linux, macOS and Windows (with WSL2). It is for people aged 18 or older.
 
 Here Fixit finds and fixes a crash in a linked list:
 
@@ -93,13 +93,26 @@ You need one of these:
   sudo apt install build-essential gdb
   ```
 
-- **A Mac with Apple Silicon** (M1 or newer), with Apple's command line tools:
+- **A Mac** with Apple Silicon (M1 or newer) or an Intel processor, with Apple's command line tools:
 
   ```bash
   xcode-select --install
   ```
 
-Fixit does not work on Windows.
+  Support for Intel processors is new. If something does not work there, please
+  [tell us](https://github.com/Pratosh2077/fixxit/issues).
+
+- **Windows with WSL2.** WSL2 runs Ubuntu inside Windows. Open PowerShell as administrator, run
+  this command, and restart your computer if it asks you to:
+
+  ```powershell
+  wsl --install -d Ubuntu-24.04
+  ```
+
+  Then open Ubuntu from the Start menu, and do everything else there, exactly as on Ubuntu. Keep your
+  programs in your Ubuntu home folder and not in `/mnt/c`, because that is much slower.
+
+Fixit does not work on Windows without WSL2.
 
 You also need an internet connection, because the AI does not run on your computer.
 

@@ -7,6 +7,7 @@ If GDB is installed, the reports of the two collectors are also compared.
 """
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -33,6 +34,11 @@ MAC_SIGNALS = {
     "stdin_scan": ["SIGBUS", "SIGSEGV"],
     "double_free": ["SIGABRT", "SIGTRAP"],  # SIGTRAP on newer versions of macOS
 }
+# On a Mac with an Intel processor, these can also crash on another line: the line that calls the
+# function when the stack is full, and the line that prints the name when old memory is used.
+INTEL_MAC_LINES = {"big_local_array": 20, "big_local_array_cpp": 21,
+                   "big_local_array_cpp_std": 19, "dangling_pointer": 48}
+ON_INTEL_MAC = ON_MAC and platform.machine() == "x86_64"
 # These read a word that is too long. That is noticed at the end of the function (SIGABRT, and
 # clang says that it is one line earlier than gcc does), or only when main ends (SIGBUS).
 LONG_WORD = ("stdin_crash",) + BROKEN_STACK
@@ -94,6 +100,8 @@ def is_right(report, info, source, on_mac):
     lines = [int(line) for line in info["crash_line"].split(" or ")]
     if on_mac:
         signals = MAC_SIGNALS.get(name, signals)
+    if ON_INTEL_MAC and name in INTEL_MAC_LINES:
+        lines.append(INTEL_MAC_LINES[name])
     if long_word_on_mac:
         lines += [line - 1 for line in lines]
     frame = report.get("crash_frame") or {}
@@ -153,7 +161,7 @@ class LldbCollectorTest(unittest.TestCase):
         self.assertTrue(infos, "the test programs are found")
         with ThreadPoolExecutor(os.cpu_count()) as pool:
             problems = [problem for problem in pool.map(check_program, infos) if problem]
-        self.assertEqual(problems, [])
+        self.assertFalse(problems, "\n" + "\n".join(problems))
         print("Checked %d programs" % len(infos))
 
     def test_full_report(self):
@@ -414,13 +422,14 @@ class LldbCollectorTest(unittest.TestCase):
                   "      f('EXC_BAD_ACCESS (code=2, address=0x16be00000)'),\n"
                   "      f('EXC_BAD_ACCESS (code=2, address=0x16bdfffff)'),\n"
                   "      f('EXC_BAD_ACCESS (code=2, address=0x16fe00000)'),\n"
+                  "      f('EXC_BAD_ACCESS (code=EXC_I386_GPFLT)'),\n"
                   "      f('EXC_ARITHMETIC (code=EXC_I386_DIV, subcode=0x0)'),\n"
                   "      f('EXC_BREAKPOINT (code=1, subcode=0x100003f9c)'), f('EXC_GUARD'))\n")
         done = subprocess.run([sys.executable, "-B", "-c", script], cwd=COLLECTOR.parent,
                               stdout=subprocess.PIPE, check=True)
         self.assertEqual(done.stdout.decode().split(),
                          ["SIGSEGV", "SIGBUS", "SIGSEGV", "SIGSEGV", "SIGBUS", "SIGBUS",
-                          "SIGFPE", "SIGTRAP", "None"])
+                          "SIGSEGV", "SIGFPE", "SIGTRAP", "None"])
 
 
 if __name__ == "__main__":
