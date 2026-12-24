@@ -165,6 +165,18 @@ echo 4 > input.txt
 fixit --input input.txt buggy.c
 ```
 
+## Limits
+
+Fixit's server is free and shared, so it has limits:
+
+- One network can send 10 requests a minute and 100 a day, and get at most 45 AI answers a day. One
+  run of Fixit can use up to 3, because it asks again when a fix does not work.
+- Everyone on the same Wi-Fi, for example in a hostel, can count as one network.
+- If you reach a limit, Fixit says `too many requests` and when to try again.
+- All users share one free AI plan. If it is used up, Fixit says that the AI is busy. Then try again
+  later, or the next day.
+- The daily limits reset at 00:00 UTC (5:30 AM in India).
+
 ## Privacy
 
 - When your program crashes, Fixit sends your code, the values of your variables, the compiler's
@@ -188,12 +200,6 @@ fixit --input input.txt buggy.c
   Fixit cannot help.
 - **"Ran without crashing" does not mean correct.** The AI can make mistakes. Read the changes and
   test the fixed program yourself.
-- **The number of AI answers is limited.** One network can send 10 requests a minute and get 45 AI
-  answers a day. One run of Fixit uses up to 3, because it asks again when a fix does not work.
-  Everyone on the same wifi, for example in a hostel, can count as one network. If you reach the
-  limit, Fixit says `too many requests` and when to try again.
-- **All users share one free AI plan.** If it is used up, Fixit says that the AI is busy. Then try
-  again later, or the next day.
 
 ## Build from source and run the tests
 
