@@ -60,10 +60,12 @@ def exception_to_signal(description, stack_top):
     """Turns text such as "EXC_BAD_ACCESS (code=1, address=0x0)" into a signal name, or None.
 
     It must give the signal that the program gets without a debugger, so it follows
-    bsd/uxkern/ux_exception.c in Apple's xnu source code.
+    bsd/uxkern/ux_exception.c and bsd/dev/i386/unix_signal.c in Apple's xnu source code.
     """
     name = description.split(" ")[0]
     details = re.search(r"code=(\d+), address=0x([0-9a-f]+)", description)
+    if name == "EXC_BAD_ACCESS" and "EXC_I386_GPFLT" in description:
+        return "SIGSEGV"  # only on Intel: the address is garbage that can never be valid
     if name == "EXC_BAD_ACCESS" and details:
         code = int(details.group(1))
         address = int(details.group(2), 16)

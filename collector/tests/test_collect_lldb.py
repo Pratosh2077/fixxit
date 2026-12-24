@@ -36,8 +36,8 @@ MAC_SIGNALS = {
 }
 # On a Mac with an Intel processor, these can also crash on another line: the line that calls the
 # function when the stack is full, and the line that prints the name when old memory is used.
-INTEL_MAC_LINES = {"big_local_array_cpp": 21, "big_local_array_cpp_std": 19,
-                   "dangling_pointer": 48}
+INTEL_MAC_LINES = {"big_local_array": 20, "big_local_array_cpp": 21,
+                   "big_local_array_cpp_std": 19, "dangling_pointer": 48}
 ON_INTEL_MAC = ON_MAC and platform.machine() == "x86_64"
 # These read a word that is too long. That is noticed at the end of the function (SIGABRT, and
 # clang says that it is one line earlier than gcc does), or only when main ends (SIGBUS).
@@ -422,13 +422,14 @@ class LldbCollectorTest(unittest.TestCase):
                   "      f('EXC_BAD_ACCESS (code=2, address=0x16be00000)'),\n"
                   "      f('EXC_BAD_ACCESS (code=2, address=0x16bdfffff)'),\n"
                   "      f('EXC_BAD_ACCESS (code=2, address=0x16fe00000)'),\n"
+                  "      f('EXC_BAD_ACCESS (code=EXC_I386_GPFLT)'),\n"
                   "      f('EXC_ARITHMETIC (code=EXC_I386_DIV, subcode=0x0)'),\n"
                   "      f('EXC_BREAKPOINT (code=1, subcode=0x100003f9c)'), f('EXC_GUARD'))\n")
         done = subprocess.run([sys.executable, "-B", "-c", script], cwd=COLLECTOR.parent,
                               stdout=subprocess.PIPE, check=True)
         self.assertEqual(done.stdout.decode().split(),
                          ["SIGSEGV", "SIGBUS", "SIGSEGV", "SIGSEGV", "SIGBUS", "SIGBUS",
-                          "SIGFPE", "SIGTRAP", "None"])
+                          "SIGSEGV", "SIGFPE", "SIGTRAP", "None"])
 
 
 if __name__ == "__main__":

@@ -222,7 +222,9 @@ static const std::string MAY_NOT_CRASH, MAY_GIVE_SIGBUS, ONE_LINE_EARLIER, MAY_G
 // On a Mac with an Intel processor, these can also crash on another line.
 #if defined(__APPLE__) && defined(__x86_64__)
 static const std::map<std::string, std::string> ALSO_ON_LINE = {
-    // The stack is full before the function has started, so LLDB only finds the line that calls it.
+    // The stack is full before the function has started, so LLDB sometimes finds only the line that
+    // calls it.
+    {"big_local_array", "20"},
     {"big_local_array_cpp", "21"},
     {"big_local_array_cpp_std", "19"},
     // Other parts of the old memory are used again, so it crashes when it prints the name.
